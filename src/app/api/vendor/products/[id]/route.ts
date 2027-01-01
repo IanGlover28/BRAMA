@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getVendorSession } from "@/lib/vendor";
+import { parseFreeList, parseSkinConcerns, parseSkinTypes } from "@/lib/skin-attributes";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -58,6 +59,19 @@ export async function PATCH(req: Request, { params }: Params) {
         return NextResponse.json({ error: "Invalid brand." }, { status: 400 });
       }
       data.brand = body.brand === null ? null : body.brand.trim();
+    }
+
+    const listFields = [
+      ["skinTypes", parseSkinTypes],
+      ["concerns", parseSkinConcerns],
+      ["keyIngredients", (v: unknown) => parseFreeList(v, "Key ingredients")],
+      ["contraindications", (v: unknown) => parseFreeList(v, "Avoid-if list")],
+    ] as const;
+    for (const [key, parse] of listFields) {
+      if (body[key] === undefined) continue;
+      const r = parse(body[key]);
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+      data[key] = r.value;
     }
 
     if (Object.keys(data).length === 0) {

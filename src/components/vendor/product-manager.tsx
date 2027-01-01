@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "react-hot-toast";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Product } from "@/types/product";
 import { categorySlugs as CATEGORIES } from "@/lib/categories";
+import { SKIN_CONCERNS, SKIN_TYPES } from "@/lib/skin-attributes";
 
 interface FormData {
   name: string;
@@ -16,6 +17,17 @@ interface FormData {
   category: string;
   brand: string;
   stock: string;
+  skinTypes: string[];
+  concerns: string[];
+  keyIngredients: string;
+  contraindications: string;
+}
+
+const splitList = (v: string) =>
+  v.split(",").map((x) => x.trim()).filter(Boolean);
+
+function toggle(list: string[], value: string) {
+  return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
 const ADD_NEW_CATEGORY = "__add_new_category__";
@@ -28,6 +40,10 @@ const EMPTY_FORM: FormData = {
   category: CATEGORIES[0],
   brand: "",
   stock: "0",
+  skinTypes: [],
+  concerns: [],
+  keyIngredients: "",
+  contraindications: "",
 };
 
 export default function ProductManager({ initialProducts }: { initialProducts: Product[] }) {
@@ -37,8 +53,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [newCategoryMode, setNewCategoryMode] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = initialProducts.filter(
     (p) =>
@@ -62,6 +80,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
       category: product.category,
       brand: product.brand ?? "",
       stock: String(product.stock),
+      skinTypes: product.skinTypes ?? [],
+      concerns: product.concerns ?? [],
+      keyIngredients: (product.keyIngredients ?? []).join(", "),
+      contraindications: (product.contraindications ?? []).join(", "),
     });
     setNewCategoryMode(!CATEGORIES.includes(product.category));
     setEditingId(product.id);
@@ -81,6 +103,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
         category: form.category.trim().toLowerCase(),
         brand: form.brand.trim() || null,
         stock: Number(form.stock),
+        skinTypes: form.skinTypes,
+        concerns: form.concerns,
+        keyIngredients: splitList(form.keyIngredients),
+        contraindications: splitList(form.contraindications),
       };
 
       const res = await fetch(
@@ -102,6 +128,42 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
       toast.error((err as Error).message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleImageUpload(file: File) {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const presignRes = await fetch("/api/uploads/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type,
+          size: file.size,
+        }),
+      });
+      const presign = await presignRes.json();
+      if (!presignRes.ok) throw new Error(presign.error || "Could not prepare upload.");
+
+      const uploadRes = await fetch(presign.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!uploadRes.ok) throw new Error("Upload failed. Please try again.");
+
+      setForm((prev) => ({ ...prev, image: presign.publicUrl }));
+      toast.success("Image uploaded.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -131,11 +193,11 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search products..."
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-pink-300"
+          className="border border-ink-300 rounded-lg px-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-brand-300"
         />
         <button
           onClick={openCreate}
-          className="flex items-center justify-center gap-2 bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-pink-700 transition"
+          className="flex items-center justify-center gap-2 bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition"
         >
           <Plus size={16} /> Add Product
         </button>
@@ -145,16 +207,16 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-xl shadow-sm border p-5 space-y-4"
+          className="bg-surface rounded-xl shadow-sm border p-5 space-y-4"
         >
           <div className="flex justify-between items-center">
-            <h2 className="font-bold text-gray-900">
+            <h2 className="font-bold text-ink-900">
               {editingId ? "Edit Product" : "New Product"}
             </h2>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-ink-400 hover:text-ink-600"
               aria-label="Close form"
             >
               <X size={18} />
@@ -162,16 +224,16 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="text-sm font-medium text-gray-700 space-y-1 block">
+            <label className="text-sm font-medium text-ink-700 space-y-1 block">
               Name
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
-            <label className="text-sm font-medium text-gray-700 space-y-1 block">
+            <label className="text-sm font-medium text-ink-700 space-y-1 block">
               Category
               {newCategoryMode ? (
                 <>
@@ -180,7 +242,7 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                     placeholder="e.g. face-serums"
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                    className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
                   />
                   <button
                     type="button"
@@ -188,7 +250,7 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                       setNewCategoryMode(false);
                       setForm({ ...form, category: CATEGORIES[0] });
                     }}
-                    className="text-xs text-pink-600 hover:underline"
+                    className="text-xs text-brand-600 hover:underline"
                   >
                     Pick an existing category instead
                   </button>
@@ -204,7 +266,7 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                       setForm({ ...form, category: e.target.value });
                     }
                   }}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-pink-300"
+                  className="w-full border border-ink-300 rounded-lg px-3 py-2 bg-surface focus:outline-none focus:ring-2 focus:ring-brand-300"
                 >
                   {!CATEGORIES.includes(form.category) && (
                     <option value={form.category}>{form.category}</option>
@@ -218,27 +280,27 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                 </select>
               )}
             </label>
-            <label className="text-sm font-medium text-gray-700 space-y-1 block">
+            <label className="text-sm font-medium text-ink-700 space-y-1 block">
               Brand
               <input
                 maxLength={100}
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
                 placeholder="e.g. TWG, SADOER, CENTELLA..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
-            <label className="text-sm font-medium text-gray-700 space-y-1 block sm:col-span-2">
+            <label className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
               Description
               <textarea
                 required
                 rows={2}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
-            <label className="text-sm font-medium text-gray-700 space-y-1 block">
+            <label className="text-sm font-medium text-ink-700 space-y-1 block">
               Price (₵)
               <input
                 required
@@ -247,10 +309,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                 step="0.01"
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
-            <label className="text-sm font-medium text-gray-700 space-y-1 block">
+            <label className="text-sm font-medium text-ink-700 space-y-1 block">
               Stock
               <input
                 required
@@ -259,33 +321,122 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                 step="1"
                 value={form.stock}
                 onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
-            <label className="text-sm font-medium text-gray-700 space-y-1 block sm:col-span-2">
-              Image path or URL
+            <div className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              <span>Suits skin types (used by the skin advisor)</span>
+              <div className="flex flex-wrap gap-2">
+                {SKIN_TYPES.map((o) => {
+                  const on = form.skinTypes.includes(o.value);
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setForm({ ...form, skinTypes: toggle(form.skinTypes, o.value) })}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${on ? "border-brand-600 bg-brand-600 text-white" : "border-ink-300 text-ink-700 hover:bg-brand-50"}`}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              <span>Helps with concerns</span>
+              <div className="flex flex-wrap gap-2">
+                {SKIN_CONCERNS.map((o) => {
+                  const on = form.concerns.includes(o.value);
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setForm({ ...form, concerns: toggle(form.concerns, o.value) })}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${on ? "border-brand-600 bg-brand-600 text-white" : "border-ink-300 text-ink-700 hover:bg-brand-50"}`}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <label className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              Key ingredients (comma separated)
               <input
-                required
-                placeholder="/products/my-product.jpg or https://..."
-                value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                value={form.keyIngredients}
+                onChange={(e) => setForm({ ...form, keyIngredients: e.target.value })}
+                placeholder="niacinamide, ceramides"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
+            <label className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              Avoid if (comma separated, e.g. pregnancy, fragrance)
+              <input
+                value={form.contraindications}
+                onChange={(e) => setForm({ ...form, contraindications: e.target.value })}
+                placeholder="pregnancy, fragrance"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
+              />
+            </label>
+            <div className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              <span>Product image</span>
+              <div className="flex gap-2">
+                <input
+                  required
+                  placeholder="/products/my-product.jpg or https://..."
+                  value={form.image}
+                  onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="shrink-0 border border-brand-600 text-brand-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-50 transition disabled:opacity-50"
+                >
+                  {uploading ? "Uploading..." : "Upload"}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleImageUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              {form.image && (
+                <div className="relative w-16 h-16 rounded-lg bg-brand-50 overflow-hidden">
+                  <Image
+                    src={form.image}
+                    alt="Selected product image"
+                    fill
+                    sizes="64px"
+                    className="object-contain p-1"
+                    unoptimized
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex gap-3 justify-end">
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800"
+              className="px-4 py-2 text-sm text-ink-600 hover:text-ink-800"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="bg-pink-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-pink-700 transition disabled:bg-pink-400"
+              className="bg-brand-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition disabled:bg-brand-400"
             >
               {saving ? "Saving..." : editingId ? "Save Changes" : "Create Product"}
             </button>
@@ -294,14 +445,14 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
       )}
 
       {/* Product list */}
-      <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+      <div className="bg-surface rounded-xl shadow-sm border overflow-hidden">
         {filtered.length === 0 ? (
-          <p className="p-6 text-sm text-gray-500">No products found.</p>
+          <p className="p-6 text-sm text-ink-500">No products found.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-ink-100">
             {filtered.map((product) => (
               <li key={product.id} className="flex items-center gap-4 p-4">
-                <div className="relative w-14 h-14 shrink-0 rounded-lg bg-pink-50 overflow-hidden">
+                <div className="relative w-14 h-14 shrink-0 rounded-lg bg-brand-50 overflow-hidden">
                   <Image
                     src={product.image || "/placeholder.png"}
                     alt={product.name}
@@ -312,8 +463,8 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 truncate">{product.name}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="font-semibold text-ink-900 truncate">{product.name}</p>
+                  <p className="text-xs text-ink-500">
                     {product.brand ? `${product.brand} · ` : ""}₵{product.price.toFixed(2)} ·{" "}
                     {product.category} ·{" "}
                     <span className={product.stock === 0 ? "text-red-600 font-semibold" : ""}>
@@ -324,7 +475,7 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                 <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => openEdit(product)}
-                    className="p-2 rounded-lg text-gray-500 hover:bg-pink-50 hover:text-pink-600 transition"
+                    className="p-2 rounded-lg text-ink-500 hover:bg-brand-50 hover:text-brand-600 transition"
                     aria-label={`Edit ${product.name}`}
                   >
                     <Pencil size={16} />
@@ -332,7 +483,7 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                   <button
                     onClick={() => handleDelete(product)}
                     disabled={deletingId === product.id}
-                    className="p-2 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600 transition disabled:opacity-40"
+                    className="p-2 rounded-lg text-ink-500 hover:bg-red-50 hover:text-red-600 transition disabled:opacity-40"
                     aria-label={`Delete ${product.name}`}
                   >
                     <Trash2 size={16} />

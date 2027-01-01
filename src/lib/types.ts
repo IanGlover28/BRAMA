@@ -25,18 +25,6 @@ export interface SkinProfile {
   reasoning: string; // short internal note, not necessarily shown to user verbatim
 }
 
-export interface Product {
-  id: string;
-  name: string;
-  price: number;
-  imageUrl: string;
-  skinTypes: SkinType[];
-  concerns: SkinConcern[];
-  keyIngredients: string[];
-  contraindications: string[]; // e.g. "pregnancy", "retinol-sensitive"
-  description: string;
-}
-
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
@@ -44,8 +32,38 @@ export interface ChatMessage {
   imageMediaType?: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
 }
 
-export interface SkinAnalysisResponse {
-  profile: SkinProfile;
-  recommendedProducts: Product[];
-  assistantReply: string;
+export interface AdvisorProduct {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  reason: string;
+  concerns: SkinConcern[];
 }
+
+export interface AdvisorCartAdd {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+}
+
+export interface AdvisorResponse {
+  reply: string;
+  profile: SkinProfile | null;
+  products: AdvisorProduct[];
+  cartAdds: AdvisorCartAdd[];
+  handedOff: boolean;
+}
+
+export type AdvisorEvent =
+  | { type: "status"; text: string }
+  | { type: "text"; delta: string }
+  | { type: "profile"; profile: SkinProfile }
+  | { type: "products"; products: AdvisorProduct[] }
+  | { type: "cart"; items: AdvisorCartAdd[] }
+  | { type: "suggestions"; items: string[] }
+  | { type: "handoff" }
+  | { type: "done" }
+  | { type: "error"; message: string };

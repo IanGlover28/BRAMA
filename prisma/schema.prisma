@@ -26,6 +26,11 @@ model Product {
   category    String
   brand       String?
   stock       Int      @default(0)
+  // Skin advisor matching attributes (vendor-managed).
+  skinTypes         String[] @default([])
+  concerns          String[] @default([])
+  keyIngredients    String[] @default([])
+  contraindications String[] @default([])
   createdAt   DateTime @default(now())
   reviews     Review[]
   wishlistItems WishlistItem[]
