@@ -21,9 +21,6 @@ const isHome = pathname === "/";
     if (saved) {
       setLocation(saved);
       setLoading(false);
-    } else if (isHome) {
-      setShowModal(true);
-      setLoading(false);
     } else {
       setLoading(false);
     }

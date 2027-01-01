@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getVendorSession } from "@/lib/vendor";
+import { parseFreeList, parseSkinConcerns, parseSkinTypes } from "@/lib/skin-attributes";
 
 export async function POST(req: Request) {
   const session = await getVendorSession();
@@ -11,6 +12,14 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { name, description, price, image, category, stock, brand } = body;
+
+    const skinTypes = parseSkinTypes(body.skinTypes ?? []);
+    const concerns = parseSkinConcerns(body.concerns ?? []);
+    const keyIngredients = parseFreeList(body.keyIngredients ?? [], "Key ingredients");
+    const contraindications = parseFreeList(body.contraindications ?? [], "Avoid-if list");
+    for (const r of [skinTypes, concerns, keyIngredients, contraindications]) {
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    }
 
     if (typeof name !== "string" || !name.trim() || name.length > 200) {
       return NextResponse.json({ error: "Name is required (max 200 chars)." }, { status: 400 });
@@ -45,6 +54,10 @@ export async function POST(req: Request) {
         category: category.trim().toLowerCase(),
         stock: parsedStock,
         brand: brand !== undefined && brand !== null ? brand.trim() : null,
+        skinTypes: skinTypes.ok ? skinTypes.value : [],
+        concerns: concerns.ok ? concerns.value : [],
+        keyIngredients: keyIngredients.ok ? keyIngredients.value : [],
+        contraindications: contraindications.ok ? contraindications.value : [],
       },
     });
 

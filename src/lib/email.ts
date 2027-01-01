@@ -12,15 +12,15 @@ const resend = new Resend(process.env.RESEND_API_KEY!);
 
 // Brand palette - mirrors the site's terracotta rose on warm neutrals.
 const C = {
-  brand: "#A34A48",
-  brandDark: "#8A3E3D",
-  brandSoft: "#FDF6F5",
-  brandTint: "#FAE0DF",
-  ink: "#1F1A19",
-  inkSoft: "#4A413E",
-  muted: "#7D716C",
-  line: "#E7E0DD",
-  canvas: "#F6F1EF",
+  brand: "#566F4C",
+  brandDark: "#435939",
+  brandSoft: "#F4F7F1",
+  brandTint: "#E7EEE0",
+  ink: "#1F1E1A",
+  inkSoft: "#46433A",
+  muted: "#7A7569",
+  line: "#E4E0D5",
+  canvas: "#FAF8F3",
   white: "#FFFFFF",
 };
 const SERIF = "'Playfair Display',Georgia,'Times New Roman',serif";

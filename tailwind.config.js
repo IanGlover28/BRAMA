@@ -20,6 +20,12 @@ module.exports = {
       colors: {
         brand: scale("brand"),
         ink: scale("ink"),
+        accent: {
+          100: themed("accent-100"),
+          300: themed("accent-300"),
+          500: themed("accent-500"),
+          600: themed("accent-600"),
+        },
         surface: {
           DEFAULT: themed("surface"),
           canvas: themed("surface-canvas"),

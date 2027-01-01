@@ -9,6 +9,7 @@ import Footer from "@/components/footer";
 import ToastProvider from "@/components/toast-provider";
 import QueryProvider from "@/components/query-provider";
 import { LocationProvider } from "@/context/location-context";
+import MotionProvider from "@/components/motion-provider";
 import FloatingCartModal from "@/components/floating-cart-modal";
 import ErrorBoundary from "@/components/error-boundary";
 import GoogleAnalytics from "@/components/google-analytics";
@@ -127,12 +128,14 @@ export default function RootLayout({
             <QueryProvider>
               <LocationProvider>
                 <ToastProvider>
-                  <Navbar />
-                  <main className="min-h-[calc(100vh-100px)]">
-                    {children}
-                  </main>
-                  <Footer />
-                  <FloatingCartModal />
+                  <MotionProvider>
+                    <Navbar />
+                    <main className="min-h-[calc(100vh-100px)]">
+                      {children}
+                    </main>
+                    <Footer />
+                    <FloatingCartModal />
+                  </MotionProvider>
                 </ToastProvider>
               </LocationProvider>
             </QueryProvider>

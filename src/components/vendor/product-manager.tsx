@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "react-hot-toast";
@@ -8,6 +8,7 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Product } from "@/types/product";
 import { categorySlugs as CATEGORIES } from "@/lib/categories";
 import { friendlyError, parseResponse } from "@/lib/http";
+import { SKIN_CONCERNS, SKIN_TYPES } from "@/lib/skin-attributes";
 
 interface FormData {
   name: string;
@@ -17,6 +18,17 @@ interface FormData {
   category: string;
   brand: string;
   stock: string;
+  skinTypes: string[];
+  concerns: string[];
+  keyIngredients: string;
+  contraindications: string;
+}
+
+const splitList = (v: string) =>
+  v.split(",").map((x) => x.trim()).filter(Boolean);
+
+function toggle(list: string[], value: string) {
+  return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
 const ADD_NEW_CATEGORY = "__add_new_category__";
@@ -29,6 +41,10 @@ const EMPTY_FORM: FormData = {
   category: CATEGORIES[0],
   brand: "",
   stock: "0",
+  skinTypes: [],
+  concerns: [],
+  keyIngredients: "",
+  contraindications: "",
 };
 
 export default function ProductManager({ initialProducts }: { initialProducts: Product[] }) {
@@ -38,8 +54,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [newCategoryMode, setNewCategoryMode] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = initialProducts.filter(
     (p) =>
@@ -63,6 +81,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
       category: product.category,
       brand: product.brand ?? "",
       stock: String(product.stock),
+      skinTypes: product.skinTypes ?? [],
+      concerns: product.concerns ?? [],
+      keyIngredients: (product.keyIngredients ?? []).join(", "),
+      contraindications: (product.contraindications ?? []).join(", "),
     });
     setNewCategoryMode(!CATEGORIES.includes(product.category));
     setEditingId(product.id);
@@ -82,6 +104,10 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
         category: form.category.trim().toLowerCase(),
         brand: form.brand.trim() || null,
         stock: Number(form.stock),
+        skinTypes: form.skinTypes,
+        concerns: form.concerns,
+        keyIngredients: splitList(form.keyIngredients),
+        contraindications: splitList(form.contraindications),
       };
 
       const res = await fetch(
@@ -102,6 +128,42 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
       toast.error(friendlyError(err, "Something went wrong. Please try again."));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleImageUpload(file: File) {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const presignRes = await fetch("/api/uploads/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type,
+          size: file.size,
+        }),
+      });
+      const presign = await presignRes.json();
+      if (!presignRes.ok) throw new Error(presign.error || "Could not prepare upload.");
+
+      const uploadRes = await fetch(presign.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!uploadRes.ok) throw new Error("Upload failed. Please try again.");
+
+      setForm((prev) => ({ ...prev, image: presign.publicUrl }));
+      toast.success("Image uploaded.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -261,16 +323,105 @@ export default function ProductManager({ initialProducts }: { initialProducts: P
                 className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
+            <div className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              <span>Suits skin types (used by the skin advisor)</span>
+              <div className="flex flex-wrap gap-2">
+                {SKIN_TYPES.map((o) => {
+                  const on = form.skinTypes.includes(o.value);
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setForm({ ...form, skinTypes: toggle(form.skinTypes, o.value) })}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${on ? "border-brand-600 bg-brand-600 text-white" : "border-ink-300 text-ink-700 hover:bg-brand-50"}`}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              <span>Helps with concerns</span>
+              <div className="flex flex-wrap gap-2">
+                {SKIN_CONCERNS.map((o) => {
+                  const on = form.concerns.includes(o.value);
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setForm({ ...form, concerns: toggle(form.concerns, o.value) })}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${on ? "border-brand-600 bg-brand-600 text-white" : "border-ink-300 text-ink-700 hover:bg-brand-50"}`}
+                    >
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <label className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
-              Image path or URL
+              Key ingredients (comma separated)
               <input
-                required
-                placeholder="/products/my-product.jpg or https://..."
-                value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                value={form.keyIngredients}
+                onChange={(e) => setForm({ ...form, keyIngredients: e.target.value })}
+                placeholder="niacinamide, ceramides"
                 className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
               />
             </label>
+            <label className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              Avoid if (comma separated, e.g. pregnancy, fragrance)
+              <input
+                value={form.contraindications}
+                onChange={(e) => setForm({ ...form, contraindications: e.target.value })}
+                placeholder="pregnancy, fragrance"
+                className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
+              />
+            </label>
+            <div className="text-sm font-medium text-ink-700 space-y-1 block sm:col-span-2">
+              <span>Product image</span>
+              <div className="flex gap-2">
+                <input
+                  required
+                  placeholder="/products/my-product.jpg or https://..."
+                  value={form.image}
+                  onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  className="w-full border border-ink-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="shrink-0 border border-brand-600 text-brand-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-50 transition disabled:opacity-50"
+                >
+                  {uploading ? "Uploading..." : "Upload"}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleImageUpload(file);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              {form.image && (
+                <div className="relative w-16 h-16 rounded-lg bg-brand-50 overflow-hidden">
+                  <Image
+                    src={form.image}
+                    alt="Selected product image"
+                    fill
+                    sizes="64px"
+                    className="object-contain p-1"
+                    unoptimized
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex gap-3 justify-end">

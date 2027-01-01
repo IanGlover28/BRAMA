@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { toast } from "react-hot-toast";
 import { Product } from '@/types/product';
 import { useCartStore } from "@/hooks/use-cart-store";
@@ -23,7 +24,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   const imageSrc = imageError ? "/placeholder.png" : product.image;
 
   return (
-    <div className="bg-surface border border-ink-100 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition duration-300 transform hover:-translate-y-1 relative group">
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="bg-surface border border-ink-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:shadow-brand-900/10 transition-shadow duration-300 hover:-translate-y-1 relative group"
+    >
 
       {/* Wishlist heart */}
       <div className="absolute top-3 left-3 z-20">
@@ -115,6 +122,6 @@ export default function ProductCard({ product }: ProductCardProps) {
         </Link>
 
       </div>
-    </div>
+    </motion.div>
   );
 }

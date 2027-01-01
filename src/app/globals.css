@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
- * Theme palette. Colours are stored as RGB channels so Tailwind opacity
+ * Theme palette (sage and warm ivory, with a clay accent). Colours are stored as RGB channels so Tailwind opacity
  * modifiers (bg-brand-50/60) keep working. Light values are the default;
  * dark values apply when the visitor's system is in dark mode, unless they
  * chose a theme with the navbar toggle (data-theme="light" | "dark" on <html>).
@@ -16,30 +16,34 @@
   :root,
   .theme-auto,
   .theme-fixed {
-    --brand-50: 253 246 245;
-    --brand-100: 250 224 223;
-    --brand-200: 244 201 199;
-    --brand-300: 235 170 168;
-    --brand-400: 219 136 133;
-    --brand-500: 192 96 94;
-    --brand-600: 163 74 72;
-    --brand-700: 138 62 61;
-    --brand-800: 107 49 48;
-    --brand-900: 74 35 34;
-    --brand-950: 46 21 21;
-    --ink-50: 250 248 247;
-    --ink-100: 243 239 237;
-    --ink-200: 231 224 221;
-    --ink-300: 211 202 198;
-    --ink-400: 169 157 152;
-    --ink-500: 125 113 108;
-    --ink-600: 97 86 82;
-    --ink-700: 74 65 62;
-    --ink-800: 50 43 41;
-    --ink-900: 31 26 25;
-    --ink-950: 18 15 14;
-    --surface: 255 255 255;
-    --surface-canvas: 255 255 255;
+    --brand-50: 244 247 241;
+    --brand-100: 231 238 224;
+    --brand-200: 210 222 198;
+    --brand-300: 180 199 165;
+    --brand-400: 144 168 128;
+    --brand-500: 111 138 97;
+    --brand-600: 86 111 76;
+    --brand-700: 67 89 61;
+    --brand-800: 52 69 49;
+    --brand-900: 39 51 38;
+    --brand-950: 23 32 23;
+    --ink-50: 250 248 243;
+    --ink-100: 242 239 231;
+    --ink-200: 228 224 213;
+    --ink-300: 207 202 189;
+    --ink-400: 164 158 145;
+    --ink-500: 122 117 105;
+    --ink-600: 94 90 80;
+    --ink-700: 70 67 58;
+    --ink-800: 48 46 40;
+    --ink-900: 31 30 26;
+    --ink-950: 18 18 15;
+    --surface: 255 254 251;
+    --surface-canvas: 250 248 243;
+    --accent-100: 246 232 222;
+    --accent-300: 222 182 156;
+    --accent-500: 184 120 88;
+    --accent-600: 158 98 70;
   }
 
   :root {
@@ -50,60 +54,68 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]),
     :root:not([data-theme="light"]) .theme-auto {
-      --brand-50: 36 24 26;
-      --brand-100: 58 35 36;
-      --brand-200: 82 48 47;
-      --brand-300: 110 63 61;
-      --brand-400: 154 87 84;
-      --brand-500: 184 92 89;
-      --brand-600: 196 98 95;
-      --brand-700: 210 123 120;
-      --brand-800: 230 169 166;
-      --brand-900: 244 207 205;
-      --brand-950: 251 233 232;
-      --ink-50: 24 20 19;
-      --ink-100: 34 29 28;
-      --ink-200: 46 40 38;
-      --ink-300: 62 54 51;
-      --ink-400: 107 96 91;
-      --ink-500: 154 142 137;
-      --ink-600: 181 170 165;
-      --ink-700: 207 198 194;
-      --ink-800: 227 220 217;
-      --ink-900: 243 239 237;
-      --ink-950: 250 248 247;
-      --surface: 28 24 23;
-      --surface-canvas: 20 17 16;
-    }
+      --brand-50: 26 34 26;
+      --brand-100: 35 46 35;
+      --brand-200: 49 64 48;
+      --brand-300: 68 88 64;
+      --brand-400: 88 112 79;
+      --brand-500: 104 132 92;
+      --brand-600: 112 141 99;
+      --brand-700: 160 186 146;
+      --brand-800: 190 209 179;
+      --brand-900: 217 230 208;
+      --brand-950: 238 245 233;
+      --ink-50: 21 21 18;
+      --ink-100: 30 30 26;
+      --ink-200: 42 41 36;
+      --ink-300: 58 57 50;
+      --ink-400: 96 94 85;
+      --ink-500: 140 137 126;
+      --ink-600: 170 167 156;
+      --ink-700: 198 195 185;
+      --ink-800: 222 219 210;
+      --ink-900: 240 238 231;
+      --ink-950: 248 246 240;
+      --surface: 29 29 25;
+      --surface-canvas: 21 21 18;
+    --accent-100: 58 42 33;
+    --accent-300: 120 84 62;
+    --accent-500: 206 144 110;
+    --accent-600: 222 166 134;
+  }
   }
 
   /* ...or apply them when the visitor picked dark, whatever the system says. */
   :root[data-theme="dark"],
   :root[data-theme="dark"] .theme-auto {
-    --brand-50: 36 24 26;
-    --brand-100: 58 35 36;
-    --brand-200: 82 48 47;
-    --brand-300: 110 63 61;
-    --brand-400: 154 87 84;
-    --brand-500: 184 92 89;
-    --brand-600: 196 98 95;
-    --brand-700: 210 123 120;
-    --brand-800: 230 169 166;
-    --brand-900: 244 207 205;
-    --brand-950: 251 233 232;
-    --ink-50: 24 20 19;
-    --ink-100: 34 29 28;
-    --ink-200: 46 40 38;
-    --ink-300: 62 54 51;
-    --ink-400: 107 96 91;
-    --ink-500: 154 142 137;
-    --ink-600: 181 170 165;
-    --ink-700: 207 198 194;
-    --ink-800: 227 220 217;
-    --ink-900: 243 239 237;
-    --ink-950: 250 248 247;
-    --surface: 28 24 23;
-    --surface-canvas: 20 17 16;
+    --brand-50: 26 34 26;
+    --brand-100: 35 46 35;
+    --brand-200: 49 64 48;
+    --brand-300: 68 88 64;
+    --brand-400: 88 112 79;
+    --brand-500: 104 132 92;
+    --brand-600: 112 141 99;
+    --brand-700: 160 186 146;
+    --brand-800: 190 209 179;
+    --brand-900: 217 230 208;
+    --brand-950: 238 245 233;
+    --ink-50: 21 21 18;
+    --ink-100: 30 30 26;
+    --ink-200: 42 41 36;
+    --ink-300: 58 57 50;
+    --ink-400: 96 94 85;
+    --ink-500: 140 137 126;
+    --ink-600: 170 167 156;
+    --ink-700: 198 195 185;
+    --ink-800: 222 219 210;
+    --ink-900: 240 238 231;
+    --ink-950: 248 246 240;
+    --surface: 29 29 25;
+    --surface-canvas: 21 21 18;
+    --accent-100: 58 42 33;
+    --accent-300: 120 84 62;
+    --accent-500: 206 144 110;
+    --accent-600: 222 166 134;
   }
 
   :root[data-theme="light"] {
@@ -140,5 +152,41 @@
   /* Wide-tracked caps, as in the "BRAMA COSMETICS" logo lockup. */
   .brand-eyebrow {
     @apply font-sans text-xs uppercase tracking-brand text-brand-600;
+  }
+}
+
+
+/* Motion */
+@layer utilities {
+  .animate-float {
+    animation: float 9s ease-in-out infinite;
+  }
+  .animate-float-slow {
+    animation: float 14s ease-in-out infinite reverse;
+  }
+  .animate-shimmer {
+    background-size: 200% 100%;
+    animation: shimmer 2.4s linear infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -24px, 0) scale(1.04); }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

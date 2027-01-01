@@ -49,7 +49,7 @@ export default function Navbar() {
       <nav className="theme-fixed fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] md:w-[calc(100%-3rem)] max-w-6xl z-50 bg-brand-700/90 backdrop-blur-md shadow-lg rounded-full border border-white/20">
         <div className="px-4 md:px-6 py-2 flex justify-between items-center">
          <Link href="/">
-           <Image src="/brama-logo.png" alt="BRAMA Logo" width={120} height={50} />
+           <Image src="/brama-logo.png" alt="BRAMA Logo" width={120} height={50} className="brightness-0 invert" />
          </Link>
           {/* Desktop Navigation */}
           <div className="hidden md:flex gap-8 items-center text-white font-medium tracking-wide">
@@ -127,6 +127,12 @@ export default function Navbar() {
                 Vendor
               </Link>
             )}
+            <Link
+              href="/advisor"
+              className="text-sm font-medium hover:text-brand-200 transition-colors"
+            >
+              Skin Advisor
+            </Link>
             <Link
               href="/about"
               className="text-sm font-medium hover:text-brand-200 transition-colors"
@@ -278,6 +284,13 @@ export default function Navbar() {
                     Vendor Portal
                   </Link>
                 )}
+                <Link
+                  href="/advisor"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block w-full text-left font-medium text-ink-900 hover:text-brand-600 py-2"
+                >
+                  Skin Advisor
+                </Link>
                 <Link
                   href="/about"
                   onClick={() => setMobileMenuOpen(false)}

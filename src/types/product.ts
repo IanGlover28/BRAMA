@@ -7,6 +7,10 @@ export interface Product {
   category: string;
   brand?: string | null;
   stock: number;
+  skinTypes?: string[];
+  concerns?: string[];
+  keyIngredients?: string[];
+  contraindications?: string[];
   createdAt: Date | string;
 }
 

@@ -10,7 +10,7 @@ export default async function InboxPage() {
   if (!email) redirect("/sign-in");
 
   const messages = await prisma.message.findMany({
-    where: { email },
+    where: { email, sender: { not: "customer" } },
     orderBy: { createdAt: "desc" },
   });
 
